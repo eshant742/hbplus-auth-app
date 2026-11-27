@@ -51,17 +51,13 @@ export default function AppNavigator() {
     () => ({
       prefixes: [],
       config: {
-        screens: isAuthenticated
-          ? { Dashboard: "dashboard" }
-          : { Login: "login" },
-      },
-      getStateFromPath() {
-        return {
-          routes: [{ name: isAuthenticated ? "Dashboard" : "Login" }],
-        };
+        screens: {
+          Login: "login",
+          Dashboard: "dashboard",
+        },
       },
     }),
-    [isAuthenticated]
+    []
   );
 
   if (initializing) {
