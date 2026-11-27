@@ -1,0 +1,39 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedInWithAllowedDomain() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.matches('.*@hbplus\\.fit$');
+    }
+
+    function isAdmin() {
+      return isSignedInWithAllowedDomain()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    match /users/{userId} {
+      // Users can read their own profile; admins can read all workspace user profiles.
+      allow read: if isSignedInWithAllowedDomain()
+        && (request.auth.uid == userId || isAdmin());
+
+      // Users can create or update their own profile without escalating their role.
+      allow create: if isSignedInWithAllowedDomain()
+        && request.auth.uid == userId
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'user';
+
+      allow update: if isSignedInWithAllowedDomain() && (
+        (
+          request.auth.uid == userId
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.email == resource.data.email
+        )
+        || isAdmin()
+      );
+
+      allow delete: if isAdmin();
+    }
+  }
+}
